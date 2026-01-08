@@ -12,11 +12,11 @@ import org.springframework.context.annotation.Configuration;
 public class CommonConfig {
     @Autowired
     private OpenAiChatModel openAiChatModel;
-    @Bean
-    public ConsultantService consultantService(){
-        ConsultantService consultantService=AiServices.builder(ConsultantService.class)
-                .chatModel(openAiChatModel)
-                .build();
-        return consultantService;
-    }
+//    @Bean
+//    public ConsultantService consultantService(){
+//        ConsultantService consultantService=AiServices.builder(ConsultantService.class)
+//                .chatModel(openAiChatModel)
+//                .build();
+//        return consultantService;
+//    }
 }
