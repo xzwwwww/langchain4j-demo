@@ -1,10 +1,10 @@
 package org.example.consultant.Controller;
 
-import dev.langchain4j.model.openai.OpenAiChatModel;
 import org.example.consultant.AiService.ConsultantService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import reactor.core.publisher.Flux;
 
 @RestController
 public class ChatController {
@@ -20,6 +20,11 @@ public class ChatController {
     @RequestMapping("/chat")
     public String chat(String message) {
         String result=consultantService.chat(message);
+        return result;
+    }
+    @RequestMapping(value = "streamChat", produces = "text/event-stream;charset=utf-8")
+    public Flux<String> streamChat(String message) {
+        Flux<String> result=consultantService.StreamChat(message);
         return result;
     }
 }
