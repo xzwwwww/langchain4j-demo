@@ -22,9 +22,9 @@ public class ChatController {
         String result=consultantService.chat(message);
         return result;
     }
-    @RequestMapping(value = "streamChat", produces = "text/event-stream;charset=utf-8")
-    public Flux<String> streamChat(String message) {
-        Flux<String> result=consultantService.StreamChat(message);
+    @RequestMapping(value = "streamChat", produces = "text/html;charset=utf-8")
+    public Flux<String> streamChat(String message, String memoryId) {
+        Flux<String> result = consultantService.StreamChat(message, memoryId);
         return result;
     }
 }

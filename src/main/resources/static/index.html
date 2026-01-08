@@ -39,6 +39,29 @@
             text-align: center;
             font-size: 24px;
             font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-title {
+            flex: 1;
+        }
+
+        .new-chat-button {
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .new-chat-button:hover {
+            background: rgba(255, 255, 255, 0.3);
         }
 
         .chat-messages {
@@ -222,7 +245,8 @@
 <body>
     <div class="chat-container">
         <div class="chat-header">
-            🤖 AI 咨询助手
+            <div class="header-title">🤖 AI 咨询助手</div>
+            <button id="newChatButton" class="new-chat-button">新会话</button>
         </div>
         <div class="chat-messages" id="chatMessages">
             <div class="message assistant">
@@ -248,6 +272,41 @@
         const chatMessages = document.getElementById('chatMessages');
         const chatInput = document.getElementById('chatInput');
         const sendButton = document.getElementById('sendButton');
+        const newChatButton = document.getElementById('newChatButton');
+
+        // 生成基于时间戳的memoryId
+        function generateMemoryId() {
+            return 'memory_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+        }
+
+        // 获取或创建memoryId
+        function getMemoryId() {
+            let memoryId = sessionStorage.getItem('memoryId');
+            if (!memoryId) {
+                memoryId = generateMemoryId();
+                sessionStorage.setItem('memoryId', memoryId);
+            }
+            return memoryId;
+        }
+
+        // 开始新会话
+        function startNewChat() {
+            // 生成新的memoryId
+            const newMemoryId = generateMemoryId();
+            sessionStorage.setItem('memoryId', newMemoryId);
+            
+            // 清空聊天记录，只保留欢迎消息
+            chatMessages.innerHTML = `
+                <div class="message assistant">
+                    <div class="message-content">
+                        您好！我是AI咨询助手，有什么可以帮助您的吗？
+                    </div>
+                </div>
+            `;
+            
+            // 聚焦输入框
+            chatInput.focus();
+        }
 
         // 自动调整输入框高度
         chatInput.addEventListener('input', function() {
@@ -291,7 +350,8 @@
 
         // 流式聊天
         async function streamChat(message, contentDiv) {
-            const response = await fetch(`/streamChat?message=${encodeURIComponent(message)}`);
+            const memoryId = getMemoryId();
+            const response = await fetch(`/streamChat?message=${encodeURIComponent(message)}&memoryId=${encodeURIComponent(memoryId)}`);
             
             if (!response.ok) {
                 throw new Error('Network response was not ok');
@@ -311,41 +371,18 @@
 
                 buffer += decoder.decode(value, { stream: true });
                 
-                // 处理SSE格式或普通文本流
-                // 如果是SSE格式，数据格式为 "data: content\n\n"
-                // 如果是普通文本流，直接追加内容
-                const parts = buffer.split('\n\n');
-                buffer = parts.pop() || ''; // 保留最后一个不完整的部分
-
-                for (const part of parts) {
-                    if (part.trim()) {
-                        // 处理SSE格式
-                        if (part.startsWith('data: ')) {
-                            const content = part.substring(6); // 移除 "data: " 前缀
-                            contentDiv.textContent += content;
-                        } else if (part.startsWith('data:')) {
-                            const content = part.substring(5).trim();
-                            contentDiv.textContent += content;
-                        } else {
-                            // 普通文本流
-                            contentDiv.textContent += part;
-                        }
-                        scrollToBottom();
-                    }
+                // 处理文本流（text/html格式）
+                // 直接追加接收到的文本内容
+                if (buffer.trim()) {
+                    contentDiv.textContent += buffer;
+                    buffer = ''; // 清空buffer
+                    scrollToBottom();
                 }
             }
 
             // 处理剩余的buffer
             if (buffer.trim()) {
-                let content = buffer;
-                if (buffer.startsWith('data: ')) {
-                    content = buffer.substring(6);
-                } else if (buffer.startsWith('data:')) {
-                    content = buffer.substring(5).trim();
-                }
-                if (content.trim()) {
-                    contentDiv.textContent += content;
-                }
+                contentDiv.textContent += buffer;
             }
         }
 
@@ -372,6 +409,7 @@
 
         // 绑定事件
         sendButton.addEventListener('click', sendMessage);
+        newChatButton.addEventListener('click', startNewChat);
         
         chatInput.addEventListener('keydown', function(e) {
             if (e.key === 'Enter' && !e.shiftKey) {
@@ -380,7 +418,8 @@
             }
         });
 
-        // 页面加载时聚焦输入框
+        // 页面加载时初始化memoryId并聚焦输入框
+        getMemoryId(); // 确保有memoryId
         chatInput.focus();
     </script>
 </body>
