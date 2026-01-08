@@ -1,0 +1,12 @@
+langchain4j:
+  open-ai:
+    chat-model:
+      base-url: ${LANGCHAIN4J_BASE_URL:https://api.siliconflow.cn/v1}
+      api-key: ${API_KEY}
+      model-name: ${LANGCHAIN4J_MODEL_NAME:deepseek-ai/DeepSeek-V3}
+      log-requests: true
+      log-responses: true
+
+logging:
+level:
+    dev.langchain4j:debug
